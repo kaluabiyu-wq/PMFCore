@@ -3,6 +3,8 @@
 
 
 
+using System.Diagnostics;
+
 string? subcity = "null";
 
 
@@ -98,7 +100,7 @@ List<Medicine> medicines =
 
 List<Pharmacies> pharmacies =
 [
-    new Pharmacies {Id ="P-024",Name ="Kenema",LicenseNumber ="002",PhoneNumber =0911223344,Location ="Bole",ReliablityScore = 78m},
+new Pharmacies {Id ="P-024",Name ="Kenema",LicenseNumber ="002",PhoneNumber = 0911223344,Location ="Bole",ReliablityScore = 78m},
 new Pharmacies {Id ="P-025",Name ="Tekle Haymanot",LicenseNumber ="003",PhoneNumber = 0922334455 ,Location ="Kirkos",ReliablityScore = 92m},
 new Pharmacies {Id ="P-026",Name ="Getu",LicenseNumber ="004",PhoneNumber = 0933445566 ,Location ="Yeka",ReliablityScore = 65m},
 new Pharmacies {Id ="P-027",Name ="Mekedonia",LicenseNumber ="005",PhoneNumber = 0944556677 ,Location ="Arada",ReliablityScore = 88m},
@@ -125,7 +127,7 @@ Console.WriteLine($" {entry.Name}: {entry.ReliablityScore}");
 
 var pharmaciesGroup = pharmacies.GroupBy(p =>p.ReliablityScore switch
 {
-      >= 80m => "High Reliability"  , >= 75m => "Medium Reliability",  >= 50m=> "Good Reliability", _=> "fail"
+      >= 80m => "High Reliability"  , >= 75m => "Medium Reliability",  >= 50m => "Good Reliability", _=> "fail"
     
 });
 
@@ -140,3 +142,139 @@ foreach (var item in pharmaciesGroup)
     }
     
 }
+
+
+var sw = Stopwatch.StartNew();
+
+for (int i=0; i<5; i++)
+{
+    Thread.Sleep(300);
+}
+Console.WriteLine($"Blocking sequntial: {sw.ElapsedMilliseconds}ms");
+
+sw.Restart();
+for(int i=0; i<5; i++)
+{
+    await Task.Delay(300);
+}
+
+Console.WriteLine($"Async sequential: {sw.ElapsedMilliseconds}ms");
+
+ sw.Restart();
+
+var tasks = Enumerable.Range(0,5).Select(_=>Task.Delay(300));
+await Task.WhenAll(tasks);
+
+Console.WriteLine($"Async parallel: {sw.ElapsedMilliseconds}ms");
+
+
+async Task<Medicine> FetChMedicineAsync(string id)
+{
+    Console.WriteLine($" Fetching {id} ....");
+    await Task.Delay(300);
+    return new Medicine
+    {
+        Id =id,
+        GenericName =$"Medicine -{id}",
+        BrandName = $"Medicine -{id}",
+        Category = id switch
+        {
+           "M-001" => "Analgesic",
+           "M-002" => "Antibiotic",
+           "M-003" => "NSAID",
+           "M-004" => "Antidiabetic",
+           "M-005" => "Antihypertensive",
+           "M-006" => "Antacid",
+            "M-007" => "Antimalarial",
+            "M-008" => "Antibiotic",
+            "M-009" => "NSAID",
+            "M-010" => "Antibiotic",
+             _=>"unknown"
+        }
+    };
+}
+
+
+
+async Task<Pharmacies> FetchPharmaciesAsync(string id)
+{
+    Console.Write($"\n Fetching {id}...");
+    await Task.Delay(200);
+    return new Pharmacies
+    {
+        Id = id,
+        Name = $"Phamracies -{id}",
+        LicenseNumber = $"Phamracies -{id}",
+        Location =$"Pharmacies -{id}",
+
+        ReliablityScore = id switch
+        {
+            "P-024"=> 78,
+            "P-025" => 92,
+            "P-026" => 65,
+            "P-027" => 88,
+            "P-028" => 70,
+            "P-029" => 81,
+            "P-030" => 95,
+            "P-031" => 60,
+            "P-032" => 73,
+            "P-033" => 84,
+            _=> 50
+ 
+        }
+
+
+    };
+}
+
+sw.Restart();
+
+
+
+string[] medicineIds = ["M-001", "M-002", "M-003", "M-004", "M-005", "M-006", "M-007", "M-008", "M-009", "M-010", "M-011"];
+string[] pharmacyIds = ["P-024", "P-025", "P-026", "P-027", "P-028", "P-029", "P-030", "P-031", "P-032", "P-033"];
+
+
+var medicineTask = medicineIds.Select(id => FetChMedicineAsync(id));
+var pharmacyTask = pharmacyIds.Select(id => FetchPharmaciesAsync(id));
+
+Medicine[] medicines1 = await Task.WhenAll(medicineTask);
+Pharmacies[] pharmacies1 = await Task.WhenAll(pharmacyTask);
+
+Console.WriteLine($"\nLoaded {medicines1.Length} medicines and {pharmacies1.Length} pharmacies in {sw.ElapsedMilliseconds}ms");
+
+foreach(var p in pharmacies1)
+{
+    Console.WriteLine($"{p.Name} ReliablityScore:{p.ReliablityScore}");
+}
+
+var registerPharmacies = new Pharmacies {Id ="M-001",Name ="Kenema",LicenseNumber = "002",Location ="Bole",ReliablityScore =76};
+
+var pharmacyService = new InventoryService();
+
+var  registered = new List<InventoryRecord>();
+var  notRegisterd = new List<string>();
+
+sw.Restart();
+
+foreach( var med in medicines)
+{
+   try
+    {
+        var record = pharmacyService.MedicineRegister(med,registerPharmacies);
+        registerPharmacies.PhoneNumber ++;
+        registered.Add(record);
+        Console.WriteLine($"Registered: {med.GenericName}");
+    }
+    catch(InvalidOperationException ex)
+    {
+        notRegisterd.Add($"{med.GenericName}: {ex.Message}");
+        Console.WriteLine($" Rejected:{med.GenericName}: {ex.Message}");
+    }
+}
+
+
+sw.Stop();
+
+
+

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PmfCore")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5c0a19e39d447c4ee3434ba11e419e992fee17e5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+95a2721d05a228a0675bdab2dc49eacb5ddd2212")]
 [assembly: System.Reflection.AssemblyProductAttribute("PmfCore")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PmfCore")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

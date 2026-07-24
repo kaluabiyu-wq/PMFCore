@@ -52,7 +52,7 @@ public class  Pharmacies
     }
     public required string LicenseNumber {get;set;}
       
-    public required int PhoneNumber {get;set;}
+    public  int PhoneNumber {get;set;}
 
     public required string Location {get;set;}
        

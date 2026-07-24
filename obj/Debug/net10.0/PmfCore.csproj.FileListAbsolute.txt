@@ -12,3 +12,4 @@ C:\Users\tarik\Desktop\PmfCore\obj\Debug\net10.0\refint\PmfCore.dll
 C:\Users\tarik\Desktop\PmfCore\obj\Debug\net10.0\PmfCore.pdb
 C:\Users\tarik\Desktop\PmfCore\obj\Debug\net10.0\PmfCore.genruntimeconfig.cache
 C:\Users\tarik\Desktop\PmfCore\obj\Debug\net10.0\ref\PmfCore.dll
+C:\Users\tarik\Desktop\PmfCore\obj\Debug\net10.0\PmfCore.sourcelink.json

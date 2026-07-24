@@ -2,7 +2,7 @@
 
 using System.Security.Cryptography.X509Certificates;
 
-public record InventoryRecord(string MedicineId,string PharmacyId,decimal Price,DateTime LastUpdatedAt);
+public record InventoryRecord(string MedicineId,string PharmacyId,DateTime LastUpdatedAt);
 public class Inventory
 {
    
@@ -40,7 +40,7 @@ public class Medicine
 
 }
 
-public class  Pharmaacies
+public class  Pharmacies
 {
     public required string Id {get;set;}
 
@@ -56,7 +56,7 @@ public class  Pharmaacies
 
     public required string Location {get;set;}
        
-    public decimal ReliablityScore {
+    public  required decimal ReliablityScore {
         
         get;
         

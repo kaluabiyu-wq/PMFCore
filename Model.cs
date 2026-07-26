@@ -8,7 +8,20 @@ public class Inventory
    
     public string MedicineId {get;set;} = string.Empty;
     public string PharmacyId {get;set;} = string.Empty;
-     public decimal Price {get;set;}
+    private decimal _price;
+
+    public required decimal Price {
+    get => _price;
+    set
+        {
+            if(value <= 10)
+            throw new ArgumentOutOfRangeException("price must be greater than 10");
+            _price = value; 
+
+            
+        }
+    
+    }
     public  DateTime LastUpdatedAt {get;set;}
 
     public enum QuantityEstimate { Available,OutOfStock,LimitedStock}
@@ -35,6 +48,8 @@ public class Medicine
     
     }
   public required string Category {get;set;}
+
+ 
 
   public bool IsActive {get;set;}
 
@@ -74,6 +89,8 @@ public class  Pharmacies
         :throw new ArgumentOutOfRangeException(nameof(value),"Fresh must be between 1 and 6");
 
         }
+
+    public int RegisteredMedicineCount{get;set;}
     public DateTime LastInventoryUpdateAt {get;set;}
 
     public DateTime RegisteredAt {get;set;}

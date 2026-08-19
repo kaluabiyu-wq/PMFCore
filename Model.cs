@@ -1,172 +1,230 @@
+namespace PmafsCore;
 
 
-using System.Security.Cryptography.X509Certificates;
+public enum InventoryStatus
+{  Available,LimitedStock,OutOfStock }
+
+public enum DataFreshnessStatus
+{ 
+     Fresh,Stale,Expired
+}
 
 public record InventoryRecord(string MedicineId,string PharmacyId,DateTime LastUpdatedAt);
 public class Inventory
 {
-   
-    public string MedicineId {get;set;} = string.Empty;
-    public string PharmacyId {get;set;} = string.Empty;
+    public required string Id { get; set; }
+
+    public required string MedicineId { get; set; }
+
+    public required string PharmacyId { get; set; }
+
     private decimal _price;
 
-    public required decimal Price {
-    get => _price;
-    set
+    public decimal Price
+    {
+        get => _price;
+
+        set
         {
-            if(value <= 10)
-            throw new ArgumentOutOfRangeException("price must be greater than 10");
-            _price = value; 
+            if (value <= 10m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    "Price must be greater than 10.");
+            }
 
-            
+            _price = value;
         }
-    
     }
-    public  DateTime LastUpdatedAt {get;set;}
 
-    public enum QuantityEstimate { Available,OutOfStock,LimitedStock}
+    public InventoryStatus Status { get; set; }
+
+    public int? QuantityEstimate { get; set; }
+
+    public DateTime LastUpdatedAt { get; set; }
+
    
-    public enum Status {Fresh , Stale, Expired} 
+    public DataFreshnessStatus FreshnessStatus { get; set; }
+
+    public string? Notes { get; set; }
+
+    public string? UpdatedByUserId { get; set; }
+}
+
+
+public record InventoryHistory(
+    string InventoryId,
+    string MedicineId,
+    string PharmacyId,
+    InventoryStatus OldStatus,
+    InventoryStatus NewStatus,
+    decimal OldPrice,
+    decimal NewPrice,
+    DateTime ChangedAt,
+    string ChangedByUserId
+);
+
+public record SearchLog(
+    string? UserId,
+    string MedicineSearched,
+    double UserLatitude,
+    double UserLongitude,
+    int ResultCount,
+    DateTime SearchedAt
+);
+ 
+public class Location
+{
+    public required string Id { get; set; }
+
+    public required string Label { get; set; }
+
+    public double Latitude { get; set; }
+
+    public double Longitude { get; set; }
+
+    public required string Subcity { get; set; }
+
+    public required string Woreda { get; set; }
+
+    public string City { get; set; } = "Addis Ababa";
 }
 
 public class Medicine
 {
-    
-  public required string Id {get;set;}
-  public required string GenericName {
-    get;
-    set => field =!string.IsNullOrWhiteSpace(value)
-    ? value
-    :throw new ArgumentException("GenericName Cannot be empty or WhiteSpace.",nameof(value));
-    
+    public required string Id { get; set; }
+
+    private string _genericName = string.Empty;
+
+    public required string GenericName
+    {
+        get => _genericName;
+
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "GenericName cannot be empty or whitespace.",
+                    nameof(value));
+            }
+
+            _genericName = value.Trim();
+        }
     }
 
-  public required string BrandName {get;
-    set => field =!string.IsNullOrWhiteSpace(value)
-    ? value
-    :throw new ArgumentException("BrandName Cannot be empty or WhiteSpace.",nameof(value));
-    
+    private string _brandName = string.Empty;
+
+    public required string BrandName
+    {
+        get => _brandName;
+
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "BrandName cannot be empty or whitespace.",
+                    nameof(value));
+            }
+
+            _brandName = value.Trim();
+        }
     }
-  public required string Category {get;set;}
 
- 
+    public required string Category { get; set; }
 
-  public bool IsActive {get;set;}
+    public bool RequiresPrescription { get; set; }
 
+    public bool IsActive { get; set; } = true;
 }
 
-public class  Pharmacies
+public class Pharmacy
 {
-    public required string Id {get;set;}
+    public required string Id { get; set; }
 
-    public required string Name { get;
-    set => field =!string.IsNullOrWhiteSpace(value)
-    ? value
-    :throw new ArgumentException("Name Cannot be empty or WhiteSpace.",nameof(value));
-    
+    private string _name = string.Empty;
+
+    public required string Name
+    {
+        get => _name;
+
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "Pharmacy name cannot be empty or whitespace.",
+                    nameof(value));
+            }
+
+            _name = value.Trim();
+        }
     }
-    public required string LicenseNumber {get;set;}
-      
-    public  int PhoneNumber {get;set;}
 
-    public required string Location {get;set;}
-       
-    public  required decimal ReliablityScore {
-        
-        get;
-        
-        set => field = value is >= 1 and <= 100
-        ? value 
-        :throw new ArgumentOutOfRangeException(nameof(value),"ReliablityScore must be between 1 and 100");
+    public required string LicenseNumber { get; set; }
 
+   
+    public string PhoneNumber { get; set; } = string.Empty;
+
+    public required Location Location { get; set; }
+
+    private decimal _reliabilityScore;
+
+    public decimal ReliabilityScore
+    {
+        get => _reliabilityScore;
+
+        set
+        {
+            if (value is < 0m or > 100m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    "ReliabilityScore must be between 0 and 100.");
+            }
+
+            _reliabilityScore = value;
         }
+    }
 
-    public int Fresh {
-      get;
-        
-        set => field = value is >= 1 and <= 5
-        ? value 
-        :throw new ArgumentOutOfRangeException(nameof(value),"Fresh must be between 1 and 6");
+    public int FreshnessThresholdHours { get; set; } = 6;
 
-        }
+    public bool IsVerified { get; set; }
 
-    public int RegisteredMedicineCount{get;set;}
-    public DateTime LastInventoryUpdateAt {get;set;}
+    public bool IsActive { get; set; } = true;
 
-    public DateTime RegisteredAt {get;set;}
-
-
-
+    public DateTime RegisteredAt { get; set; }
+     public int RegisteredMedicineCount { get; set; }
 }
+
 
 public class User
 {
-    public required string Id {get;set;}
-    public required string FullName {
-        get;
-        set => field = !string.IsNullOrWhiteSpace(value)
-        ? value 
-        :throw new ArgumentException("Name Cannot be empty or WhiteSpace.",nameof(value));
-    
-    }
+    public required string Id { get; set; }
 
-    public string Email {get; set;}
+    private string _fullName = string.Empty;
 
-    public required string LocationId {get;set;}
-
-    public DateTime CreatedAt;
-
-
-}
-
-public class Location
-{
-    public required string Id {get;set;}
-    public required string Label {get;set;}
-
-    public required string Subcity {get;set;}
-
-    public required string Woreda {get;set;}
-
-
-}
-
-
-public interface IRank
-{
-    string Label {get;}
-    decimal CalcualteRankscore();
-
-
-}
-
-public class PharmacyRank : IRank
-{
-    public required string Label {get;set;}
-    public required decimal Fresh {get;set;}
-
-    public required decimal LastInventoryUpdate {get;set;}
-
-    
-
-    public  decimal ReliabilityScore {get;set;}
-
-
-    public decimal CalcualteRankscore()
+    public required string FullName
     {
-        decimal Score;
-       
-       Score = (Fresh * 0.5m) + (LastInventoryUpdate * 0.5m);
-        if(Score >= 75m && Score <= 100m)
-           return ReliabilityScore = 1;
-        if(Score >=50m && Score <= 74m)
-         return ReliabilityScore = 2;
-        if(Score >=25m && Score <= 49m)
-        return ReliabilityScore = 3;
+        get => _fullName;
 
-    return ReliabilityScore;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "FullName cannot be empty or whitespace.",
+                    nameof(value));
+            }
+
+            _fullName = value.Trim();
+        }
     }
 
+    public required string Email { get; set; }
 
+    public required string LocationId { get; set; }
+
+    public DateTime CreatedAt { get; set; }
 }
-

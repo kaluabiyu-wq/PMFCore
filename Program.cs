@@ -1,315 +1,916 @@
-﻿
-using System.Diagnostics;
-
-string? subcity = "null";
-// Console.WriteLine(subcity?.ToUpper());
-string? woreda = subcity?.ToUpper();
-Console.WriteLine($"subcity (Conditional):{woreda}");
-
-string? latitude = null;
-
-string Location = latitude ?? "Unassigned";
-
-Console.WriteLine($"Location (Coalesced): {Location}");
-
-latitude ??= "Sebategna";
-Console.WriteLine($"Location (assigned):{latitude}");
-
-double price = 456.099;
-double totalPrice = price * 100_000;
-
-decimal prices = 456.099m;
-decimal totalPrices = prices * 100_000m;
-
-Console.WriteLine($"Total price (double) : {totalPrice}");
-Console.WriteLine($"Total price (decimal) : {totalPrices}");
+﻿using System.Diagnostics;
+using PmafsCore;
 
 
 
-var inventory = new InventoryRecord ("M-001","P-021",DateTime.UtcNow);
-Console.WriteLine(inventory);
+// ============================================================
+// PHARMACY RELIABILITY RANKING
+// ============================================================
 
-
-
-var medicine = new Medicine {Id = "m001",GenericName ="Paracetamol",BrandName ="Panadol",Category =" "};
-Console.WriteLine($"Medicine:{medicine.GenericName}(Brand Name: {medicine.BrandName})");
-
-
-
-
-void PrintReliablityScore(IEnumerable<IRank> ranks)
+void PrintReliabilityScore(
+    IEnumerable<IRank> ranks)
 {
-    Console.WriteLine("--Ranks--");
-    foreach(var rank in ranks)
-    {
-        Console.WriteLine($"{rank.Label}:{rank.CalcualteRankscore()}");
+    Console.WriteLine("-- Ranks --");
 
+    foreach (var rank in ranks)
+    {
+        Console.WriteLine(
+            $"{rank.Label}: " + $"{rank.CalculateRankScore()}");
     }
 }
 
-IRank[] Pharmacyranks = [
-    new PharmacyRank { Label ="Betezata",Fresh = 50m,LastInventoryUpdate = 70m},
-    new PharmacyRank { Label ="Amanuel",Fresh = 80m,LastInventoryUpdate = 75m}
+
+IRank[] pharmacyRanks =
+[
+    new PharmacyRank
+    {
+        Label = "Betezata",
+        Fresh = 50m,
+        LastInventoryUpdate = 70m
+    },
+
+    new PharmacyRank
+    {
+        Label = "Amanuel",
+        Fresh = 80m,
+        LastInventoryUpdate = 75m
+    }
 ];
 
-PrintReliablityScore(Pharmacyranks);
+PrintReliabilityScore(pharmacyRanks);
+
+var registrationService = new InventoryService( new FreshnessEvaluator());
 
 
-var service = new InventoryService();
+var medicineService =
+    new Medicine
+    {
+        Id = "M-002",
+        GenericName = "Amoxicillin",
+        BrandName = "Amoxil",
+        Category = "Antibiotic"
+    };
 
-var medicineService = new Medicine { Id ="M-002",GenericName ="Amoxiciln",BrandName ="pan",Category ="high"};
-var pharmaciesService = new Pharmacies {Id ="P-023",Name ="Bethel",LicenseNumber ="001",PhoneNumber = 09321000,Location ="bole",ReliablityScore = 85m};
-var inventoryService = new Inventory {MedicineId =medicineService.Id, PharmacyId = pharmaciesService.Id,Price = 525.56m};
-var register = service.MedicineRegister(medicineService,pharmaciesService,inventoryService);
 
-Console.WriteLine($"Register:{register.MedicineId} in {register.PharmacyId}");
+var pharmacyService =
+    new Pharmacy
+    {
+        Id = "P-023",
+        Name = "Bethel Pharmacy",
+        LicenseNumber = "001",
+        PhoneNumber = "+251932100000",
 
+        Location = new Location
+        {
+            Id = "L-023",
+            Label = "Bole",
+            Subcity = "Bole",
+            Woreda = "03",
+            City = "Addis Ababa",
+            Latitude = 8.9806,
+            Longitude = 38.7578
+        },
+
+        ReliabilityScore = 85m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow
+    };
+
+
+// ============================================================
+// SINGLE INVENTORY
+// ============================================================
+
+var inventoryService =
+    new Inventory
+    {
+        Id = "I-023",
+        MedicineId = medicineService.Id,
+        PharmacyId = pharmacyService.Id,
+        Price = 525.56m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 20,
+        LastUpdatedAt = DateTime.UtcNow
+    };
+
+
+// ============================================================
+// REGISTER MEDICINE
+// ============================================================
+
+var register =
+    registrationService.RegisterMedicine(
+        medicineService,
+        pharmacyService,
+        inventoryService,
+        currentInventoryCount: 0,
+        maximumInventoryCapacity: 100);
+
+Console.WriteLine(
+    $"Register: {register.MedicineId} " +
+    $"in {register.PharmacyId}");
+
+
+// ============================================================
+// GUARD TEST
+// ============================================================
 
 try
 {
-    service.MedicineRegister(null,null,inventoryService);
+    registrationService.RegisterMedicine(
+        null,
+        null,
+        inventoryService,
+        currentInventoryCount: 0,
+        maximumInventoryCapacity: 100);
 }
-catch(ArgumentNullException ex)
+catch (ArgumentNullException ex)
 {
-    Console.WriteLine($"Guard caught:{ex.ParamName}");
+    Console.WriteLine(
+        $"Guard caught: {ex.ParamName}");
 }
 
 
 List<Medicine> medicines =
 [
-    new Medicine {Id ="M-001",GenericName ="Paracetamol",BrandName="Panadol",Category ="Analgesic"},
-    new Medicine {Id ="M-002",GenericName ="Amoxicillin",BrandName="Amoxil",Category ="Antibiotic"},
-    new Medicine {Id ="M-003",GenericName ="Ibuprofen",BrandName="Brufen",Category ="NSAID"},
-    new Medicine {Id ="M-004",GenericName ="Metformin",BrandName="Glucophage",Category ="Antidiabetic"},
-    new Medicine {Id ="M-005",GenericName ="Amlodipine",BrandName="Norvasc",Category ="Antihypertensive"},
+    new Medicine
+    {
+        Id = "M-001",
+        GenericName = "Paracetamol",
+        BrandName = "Panadol",
+        Category = "Analgesic",
+        RequiresPrescription = false,
+        IsActive = true
+    },
 
+    new Medicine
+    {
+        Id = "M-002",
+        GenericName = "Amoxicillin",
+        BrandName = "Amoxil",
+        Category = "Antibiotic",
+        RequiresPrescription = true,
+        IsActive = true
+    },
+
+    new Medicine
+    {
+        Id = "M-003",
+        GenericName = "Ibuprofen",
+        BrandName = "Brufen",
+        Category = "NSAID",
+        RequiresPrescription = false,
+        IsActive = true
+    },
+
+    new Medicine
+    {
+        Id = "M-004",
+        GenericName = "Metformin",
+        BrandName = "Glucophage",
+        Category = "Antidiabetic",
+        RequiresPrescription = true,
+        IsActive = true
+    },
+
+    new Medicine
+    {
+        Id = "M-005",
+        GenericName = "Amlodipine",
+        BrandName = "Norvasc",
+        Category = "Antihypertensive",
+        RequiresPrescription = true,
+        IsActive = true
+    }
 ];
 
-List<Pharmacies> pharmacies =
+
+// ============================================================
+// SEED DATA - LOCATIONS
+// ============================================================
+
+var bole =
+    new Location
+    {
+        Id = "L-001",
+        Label = "Bole",
+        Subcity = "Bole",
+        Woreda = "03",
+        City = "Addis Ababa",
+        Latitude = 8.9806,
+        Longitude = 38.7578
+    };
+
+
+var kirkos =
+    new Location
+    {
+        Id = "L-002",
+        Label = "Kirkos",
+        Subcity = "Kirkos",
+        Woreda = "08",
+        City = "Addis Ababa",
+        Latitude = 9.0180,
+        Longitude = 38.7610
+    };
+
+
+var yeka =
+    new Location
+    {
+        Id = "L-003",
+        Label = "Yeka",
+        Subcity = "Yeka",
+        Woreda = "10",
+        City = "Addis Ababa",
+        Latitude = 9.0300,
+        Longitude = 38.8000
+    };
+
+
+var arada =
+    new Location
+    {
+        Id = "L-004",
+        Label = "Arada",
+        Subcity = "Arada",
+        Woreda = "01",
+        City = "Addis Ababa",
+        Latitude = 9.0340,
+        Longitude = 38.7469
+    };
+
+
+var lideta =
+    new Location
+    {
+        Id = "L-005",
+        Label = "Lideta",
+        Subcity = "Lideta",
+        Woreda = "05",
+        City = "Addis Ababa",
+        Latitude = 9.0108,
+        Longitude = 38.7480
+    };
+
+
+List<Pharmacy> pharmacies =
 [
-new Pharmacies {Id ="P-024",Name ="Kenema",LicenseNumber ="002",PhoneNumber = 0911223344,Location ="Bole",ReliablityScore = 78m},
-new Pharmacies {Id ="P-025",Name ="Tekle Haymanot",LicenseNumber ="003",PhoneNumber = 0922334455 ,Location ="Kirkos",ReliablityScore = 92m},
-new Pharmacies {Id ="P-026",Name ="Getu",LicenseNumber ="004",PhoneNumber = 0933445566 ,Location ="Yeka",ReliablityScore = 65m},
-new Pharmacies {Id ="P-027",Name ="Mekedonia",LicenseNumber ="005",PhoneNumber = 0944556677 ,Location ="Arada",ReliablityScore = 88m},
-new Pharmacies {Id ="P-028",Name ="Tsehay",LicenseNumber ="006",PhoneNumber = 0955667788 ,Location ="Lideta",ReliablityScore = 70m},
+    new Pharmacy
+    {
+        Id = "P-024",
+        Name = "Kenema Pharmacy",
+        LicenseNumber = "l002",
+        PhoneNumber = "+251911223344",
+        Location = bole,
+        ReliabilityScore = 78m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-100)
+    },
+
+    new Pharmacy
+    {
+        Id = "P-025",
+        Name = "Tekle Haymanot Pharmacy",
+        LicenseNumber = "l003",
+        PhoneNumber = "+251922334455",
+        Location = kirkos,
+        ReliabilityScore = 92m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-120)
+    },
+
+    new Pharmacy
+    {
+        Id = "P-026",
+        Name = "Getu Pharmacy",
+        LicenseNumber = "l004",
+        PhoneNumber = "+251933445566",
+        Location = yeka,
+        ReliabilityScore = 65m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-80)
+    },
+
+    new Pharmacy
+    {
+        Id = "P-027",
+        Name = "Mekedonia Pharmacy",
+        LicenseNumber = "l005",
+        PhoneNumber = "+251944556677",
+        Location = arada,
+        ReliabilityScore = 88m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-70)
+    },
+
+    new Pharmacy
+    {
+        Id = "P-028",
+        Name = "Tsehay Pharmacy",
+        LicenseNumber = "l006",
+        PhoneNumber = "+251955667788",
+        Location = lideta,
+        ReliabilityScore = 70m,
+        FreshnessThresholdHours = 6,
+        IsVerified = true,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-60)
+    },
+
+   
+    new Pharmacy
+    {
+        Id = "P-029",
+        Name = "Unverified Pharmacy",
+        LicenseNumber = "l007",
+        PhoneNumber = "+251966778899",
+        Location = bole,
+        ReliabilityScore = 95m,
+        FreshnessThresholdHours = 6,
+        IsVerified = false,
+        IsActive = true,
+        RegisteredAt = DateTime.UtcNow.AddDays(-20)
+    }
 ];
 
 List<Inventory> inventories1 =
 [
-    new Inventory {MedicineId = medicines[0].GenericName, PharmacyId = pharmacies[0].Name, LastUpdatedAt = DateTime.UtcNow, Price = 45.00m},
-    new Inventory {MedicineId = medicines[0].GenericName, PharmacyId = pharmacies[1].Name, LastUpdatedAt = DateTime.UtcNow, Price = 52.50m},
-    new Inventory {MedicineId = medicines[0].GenericName, PharmacyId = pharmacies[2].Name, LastUpdatedAt = DateTime.UtcNow, Price = 26.84m},
-    new Inventory {MedicineId = medicines[0].GenericName, PharmacyId = pharmacies[3].Name, LastUpdatedAt = DateTime.UtcNow, Price = 21.47m},
-    new Inventory {MedicineId = medicines[0].GenericName, PharmacyId = pharmacies[4].Name, LastUpdatedAt = DateTime.UtcNow, Price = 23.66m},
+       new Inventory
+    {
+        Id = "I-001",
+        MedicineId = "M-001",
+        PharmacyId = "P-024",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
+        Price = 45.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 50
+    },
 
-    new Inventory {MedicineId = medicines[1].GenericName, PharmacyId = pharmacies[0].Name, LastUpdatedAt = DateTime.UtcNow, Price = 120.00m},
-    new Inventory {MedicineId = medicines[1].GenericName, PharmacyId = pharmacies[1].Name, LastUpdatedAt = DateTime.UtcNow, Price = 119.72m},
-    new Inventory {MedicineId = medicines[1].GenericName, PharmacyId = pharmacies[2].Name, LastUpdatedAt = DateTime.UtcNow, Price = 103.25m},
-    new Inventory {MedicineId = medicines[1].GenericName, PharmacyId = pharmacies[3].Name, LastUpdatedAt = DateTime.UtcNow, Price = 111.18m},
-    new Inventory {MedicineId = medicines[1].GenericName, PharmacyId = pharmacies[4].Name, LastUpdatedAt = DateTime.UtcNow, Price = 123.22m},
+    new Inventory
+    {
+        Id = "I-002",
+        MedicineId = "M-001",
+        PharmacyId = "P-025",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 52.50m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 40
+    },
 
+    new Inventory
+    {
+        Id = "I-003",
+        MedicineId = "M-001",
+        PharmacyId = "P-026",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
+        Price = 48.84m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 30
+    },
+
+    new Inventory
+    {
+        Id = "I-004",
+        MedicineId = "M-001",
+        PharmacyId = "P-027",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 54.47m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 60
+    },
+
+    new Inventory
+    {
+        Id = "I-005",
+        MedicineId = "M-001",
+        PharmacyId = "P-028",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-4),
+        Price = 50.66m,
+        Status = InventoryStatus.LimitedStock,
+        QuantityEstimate = 8
+    },
+
+    new Inventory
+    {
+        Id = "I-006",
+        MedicineId = "M-002",
+        PharmacyId = "P-024",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 120.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 20
+    },
+
+    new Inventory
+    {
+        Id = "I-007",
+        MedicineId = "M-002",
+        PharmacyId = "P-025",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
+        Price = 119.72m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 25
+    },
+
+    new Inventory
+    {
+        Id = "I-008",
+        MedicineId = "M-002",
+        PharmacyId = "P-026",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
+        Price = 103.25m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 15
+    },
+
+    new Inventory
+    {
+        Id = "I-009",
+        MedicineId = "M-002",
+        PharmacyId = "P-027",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 111.18m,
+        Status = InventoryStatus.LimitedStock,
+        QuantityEstimate = 6
+    },
+
+    new Inventory
+    {
+        Id = "I-010",
+        MedicineId = "M-002",
+        PharmacyId = "P-028",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-5),
+        Price = 123.22m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 12
+    },
+
+
+    new Inventory
+    {
+        Id = "I-011",
+        MedicineId = "M-003",
+        PharmacyId = "P-024",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 47.53m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 30
+    },
+
+    new Inventory
+    {
+        Id = "I-012",
+        MedicineId = "M-003",
+        PharmacyId = "P-025",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
+        Price = 51.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 25
+    },
+
+    new Inventory
+    {
+        Id = "I-013",
+        MedicineId = "M-003",
+        PharmacyId = "P-026",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
+        Price = 38.35m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 35
+    },
+
+    new Inventory
+    {
+        Id = "I-014",
+        MedicineId = "M-003",
+        PharmacyId = "P-027",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 50.94m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 20
+    },
+
+    new Inventory
+    {
+        Id = "I-015",
+        MedicineId = "M-003",
+        PharmacyId = "P-028",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-4),
+        Price = 49.25m,
+        Status = InventoryStatus.LimitedStock,
+        QuantityEstimate = 7
+    },
+
+    new Inventory
+    {
+        Id = "I-016",
+        MedicineId = "M-004",
+        PharmacyId = "P-024",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 75.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 20
+    },
+
+    new Inventory
+    {
+        Id = "I-017",
+        MedicineId = "M-004",
+        PharmacyId = "P-025",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
+        Price = 72.50m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 30
+    },
+
+    new Inventory
+    {
+        Id = "I-018",
+        MedicineId = "M-004",
+        PharmacyId = "P-026",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-5),
+        Price = 68.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 15
+    },
+ 
+    new Inventory
+    {
+        Id = "I-019",
+        MedicineId = "M-005",
+        PharmacyId = "P-027",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
+        Price = 65.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 25
+    },
+
+    new Inventory
+    {
+        Id = "I-020",
+        MedicineId = "M-005",
+        PharmacyId = "P-028",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-4),
+        Price = 61.50m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 20
+    },
+
+    new Inventory
+    {
+        Id = "I-021",
+        MedicineId = "M-001",
+        PharmacyId = "P-029",
+        LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
+        Price = 15.00m,
+        Status = InventoryStatus.Available,
+        QuantityEstimate = 100
+    }
 ];
 
-var highreliablity = pharmacies.Where(p => p.ReliablityScore >= 80m);
-Console.WriteLine($"High Reliablity:{highreliablity.Count()}");
 
-foreach (var p in highreliablity)
+var highReliability = pharmacies.Where( p => p.ReliabilityScore >= 80m);
 
-Console.WriteLine($" {p.Name}: {p.ReliablityScore}");
+Console.WriteLine(
+    $"High Reliability: " +
+    $"{highReliability.Count()}");
 
-Console.WriteLine("Pharamacies in Reliablity Orders");
-var pharmaciesrank = pharmacies.OrderByDescending(p => p.ReliablityScore).Select(p => new{p.Name,p.ReliablityScore});
-foreach (var entry in pharmaciesrank)
-Console.WriteLine($" {entry.Name}: {entry.ReliablityScore}");
-
-var pharmaciesGroup = pharmacies.GroupBy(p =>p.ReliablityScore switch
+foreach (var p in highReliability)
 {
-      >= 80m => "High Reliability"  , >= 75m => "Medium Reliability",  >= 50m => "Good Reliability", _=> "fail"
-    
-});
+    Console.WriteLine(
+        $" {p.Name}: " +
+        $"{p.ReliabilityScore}");
+}
+Console.WriteLine("\nPharmacies in Reliability Order");
 
-Console.WriteLine($"\n -- Pharmacies Ranking ==");
+var pharmaciesRank = pharmacies
+        .OrderByDescending( p => p.ReliabilityScore)
+        .Select(p => new
+            {
+                p.Name,
+                p.ReliabilityScore
+            });
+
+foreach (var entry in pharmaciesRank)
+{
+    Console.WriteLine( $" {entry.Name}: " + $"{entry.ReliabilityScore}");
+}
+var pharmaciesGroup = pharmacies.GroupBy(p => p.ReliabilityScore switch
+        { >= 80m => "High Reliability",>= 75m => "Medium Reliability",>= 50m => "Good Reliability", _ => "Fail"
+         });
+
+Console.WriteLine("\n-- Pharmacies Ranking --");
 
 foreach (var item in pharmaciesGroup)
 {
-    Console.WriteLine($"\n{item.Key}({item.Count()})");
-    foreach(var p in item)
+    Console.WriteLine(
+        $"\n{item.Key} ({item.Count()})");
+
+    foreach (var p in item)
     {
-        Console.WriteLine($"{p.Name} ReliablityScore:{p.ReliablityScore}");
+        Console.WriteLine(
+            $"{p.Name} " +
+            $"ReliabilityScore: " +
+            $"{p.ReliabilityScore}");
     }
-    
 }
 
-var inventoryByMedicine = inventories1.GroupBy(i => i.MedicineId);
+
+var inventoryByMedicine =inventories1.GroupBy(i => i.MedicineId);
 
 foreach (var group in inventoryByMedicine)
 {
-    Console.WriteLine($"\n Medicine {group.Key} is available at:");
-    foreach (var record in group.OrderBy(r => r.Price))
+    var medicineInfo =
+        medicines.FirstOrDefault(
+            m => m.Id == group.Key);
+
+    Console.WriteLine(
+        $"\nMedicine " + $"{medicineInfo?.GenericName ?? group.Key} " +
+        $"({group.Key}) is available at:");
+
+    foreach (var record in
+             group.OrderBy(r => r.Price))
     {
-        Console.WriteLine($"  {record.PharmacyId} — {record.Price:C}");
+        var pharmacy =
+            pharmacies.FirstOrDefault(
+                p => p.Id == record.PharmacyId);
+
+        Console.WriteLine(
+            $"  {pharmacy?.Name ?? record.PharmacyId} " +
+            $"— {record.Price:C}");
     }
 }
- Console.WriteLine($"\n");
+
+Console.WriteLine("\n");
 
 var sw = Stopwatch.StartNew();
 
-for (int i=0; i<5; i++)
+for (int i = 0; i < 5; i++)
 {
     Thread.Sleep(300);
 }
-Console.WriteLine($"Blocking sequntial: {sw.ElapsedMilliseconds}ms");
+
+Console.WriteLine($"Blocking sequential: " + $"{sw.ElapsedMilliseconds}ms");
+
 
 sw.Restart();
-for(int i=0; i<5; i++)
+
+for (int i = 0; i < 5; i++)
 {
     await Task.Delay(300);
 }
 
-Console.WriteLine($"Async sequential: {sw.ElapsedMilliseconds}ms");
+Console.WriteLine($"Async sequential: " + $"{sw.ElapsedMilliseconds}ms");
 
- sw.Restart();
 
-var tasks = Enumerable.Range(0,5).Select(_=>Task.Delay(300));
+sw.Restart();
+
+var tasks =Enumerable.Range(0, 5).Select( _ => Task.Delay(300));
+
 await Task.WhenAll(tasks);
 
-Console.WriteLine($"Async parallel: {sw.ElapsedMilliseconds}ms");
- Console.WriteLine($"\n");
+Console.WriteLine($"Async parallel: " + $"{sw.ElapsedMilliseconds}ms");
+ 
+Console.WriteLine("\n");
 
-
-async Task<Medicine> FetChMedicineAsync(string id)
+async Task<Medicine> FetchMedicineAsync(string id)
 {
     Console.WriteLine($" Fetching {id} ....");
+
     await Task.Delay(300);
-    return new Medicine
+
+    var medicine = medicines.FirstOrDefault( m => m.Id == id);
+
+    if (medicine is not null)
     {
-        Id =id,
-        GenericName =$"Medicine -{id}",
-        BrandName = $"Medicine -{id}",
-        Category = id switch
-        {
-           "M-001" => "Analgesic",
-           "M-002" => "Antibiotic",
-           "M-003" => "NSAID",
-           "M-004" => "Antidiabetic",
-           "M-005" => "Antihypertensive",
-             _=>"unknown"
-        }
-    };
-}
-
-
-
-async Task<Pharmacies> FetchPharmaciesAsync(string id)
-{
-    Console.Write($"\n Fetching {id}...");
-    await Task.Delay(200);
-    return new Pharmacies
-    {
-        Id = id,
-        Name = $"Phamracies -{id}",
-        LicenseNumber = $"Phamracies -{id}",
-        Location =$"Pharmacies -{id}",
-
-        ReliablityScore = id switch
-        {
-            "P-024"=> 78m,
-            "P-025" => 92m,
-            "P-026" => 65m,
-            "P-027" => 88m,
-            "P-028" => 70m,
-            _=> 50m
- 
-        }
-
-
-    };
-}
-
-async Task<Inventory> FetchInventoryAsync(string pharmacyId,string medicineId)
-{
-    Console.WriteLine($"\n Fetching {pharmacyId} {medicineId}...");
-    await Task.Delay(300);
-    return new Inventory
-    {
-        PharmacyId = pharmacyId,
-        MedicineId = medicineId,
-    
-
-      Price = (medicineId, pharmacyId) switch
-{
-    ("M-001", "P-024") => 45.00m,
-    ("M-001", "P-025") => 52.50m,
-    ("M-001", "P-026") => 26.84m,
-    ("M-001", "P-027") => 21.47m,
-    ("M-001", "P-028") => 23.66m,
-    ("M-002", "P-024") => 120.00m,
-    ("M-002", "P-025") => 119.72m,
-    ("M-002", "P-026") => 103.25m,
-    ("M-002", "P-027") => 111.18m,
-    ("M-002", "P-028") => 123.22m,
-    ("M-003", "P-024") => 47.53m,
-    ("M-003", "P-025") => 51.00m,
-    ("M-003", "P-026") => 38.35m,
-    ("M-003", "P-027") => 50.94m,
-    ("M-003", "P-028") => 49.25m,
-     _ => 11m
+        return medicine;
     }
 
-    };
+    throw new InvalidOperationException(
+        $"Medicine {id} was not found.");
 }
 
+
+async Task<Pharmacy> FetchPharmacyAsync(
+    string id)
+{
+    Console.WriteLine($"\n Fetching {id}...");
+
+    await Task.Delay(200);
+
+    var pharmacy = pharmacies.FirstOrDefault(
+            p => p.Id == id);
+
+    if (pharmacy is not null)
+    {
+        return pharmacy;
+    }
+
+    throw new InvalidOperationException(
+        $"Pharmacy {id} was not found.");
+}
+
+
+async Task<Inventory> FetchInventoryAsync(
+    string pharmacyId,
+    string medicineId)
+{
+    Console.WriteLine( $"\n Fetching " + $"{pharmacyId} {medicineId}...");
+
+    await Task.Delay(300);
+
+    var inventory = inventories1.FirstOrDefault(
+            i => i.PharmacyId == pharmacyId && i.MedicineId == medicineId);
+
+    if (inventory is not null)
+    {
+        return inventory;
+    }
+
+    throw new InvalidOperationException(
+        $"Inventory not found for " +
+        $"{medicineId} at {pharmacyId}.");
+}
+
+
 sw.Restart();
-string[] medicineIds = ["M-001", "M-002", "M-003", "M-004", "M-005"];
-string[] pharmacyIds = ["P-024", "P-025", "P-026", "P-027", "P-028"];
-(string MedicineId, string PharmacyId)[] inventoryIds =
-[ ("M-001", "P-024"),("M-001", "P-025"),("M-001", "P-026"),("M-001", "P-027"),
-  ("M-002", "P-024"),("M-002", "P-025"),("M-002", "P-026"),("M-002", "P-027"),("M-002", "P-028"),
-  ("M-003", "P-024"),("M-003", "P-025"),("M-003", "P-026"),
+
+string[] medicineIds =[ "M-001","M-002","M-003","M-004","M-005"
 ];
 
 
+string[] pharmacyIds =["P-024","P-025","P-026","P-027","P-028"];
 
-var medicineTask = medicineIds.Select(id => FetChMedicineAsync(id));
-var pharmacyTask = pharmacyIds.Select(id => FetchPharmaciesAsync(id));
-var inventoryTask = inventoryIds.Select(((string MedicineId, string PharmacyId) pair) => FetchInventoryAsync(pair.PharmacyId, pair.MedicineId));
 
-Medicine[] medicines1 = await Task.WhenAll(medicineTask);
-Pharmacies[] pharmacies1 = await Task.WhenAll(pharmacyTask);
+(string MedicineId, string PharmacyId)[] inventoryIds =
+[
+    ("M-001", "P-024"),
+    ("M-001", "P-025"),
+    ("M-001", "P-026"),
+    ("M-001", "P-027"),
+    ("M-001", "P-028"),
+
+    ("M-002", "P-024"),
+    ("M-002", "P-025"),
+    ("M-002", "P-026"),
+    ("M-002", "P-027"),
+    ("M-002", "P-028"),
+
+    ("M-003", "P-024"),
+    ("M-003", "P-025"),
+    ("M-003", "P-026"),
+    ("M-003", "P-027"),
+    ("M-003", "P-028"),
+
+    ("M-004", "P-024"),
+    ("M-004", "P-025"),
+    ("M-004", "P-026"),
+
+    ("M-005", "P-027"),
+    ("M-005", "P-028")
+];
+
+
+var medicineTask = medicineIds.Select( id => FetchMedicineAsync(id));
+
+var pharmacyTask = pharmacyIds.Select( id => FetchPharmacyAsync(id));
+
+var inventoryTask = inventoryIds.Select( pair => FetchInventoryAsync(pair.PharmacyId,  pair.MedicineId));
+
+
+Medicine[] medicines1 = await Task.WhenAll( medicineTask);
+
+Pharmacy[] pharmacies1 = await Task.WhenAll( pharmacyTask);
+
 Inventory[] inventories = await Task.WhenAll(inventoryTask);
 
-Console.WriteLine($"\nLoaded {medicines1.Length} medicines and {pharmacies1.Length} pharmacies in {sw.ElapsedMilliseconds}ms");
 
-foreach(var p in pharmacies1)
+Console.WriteLine(  $"\nLoaded " + $"{medicines1.Length} medicines and " +
+    $"{pharmacies1.Length} pharmacies " + $"in {sw.ElapsedMilliseconds}ms");
+
+
+foreach (var p in pharmacies1)
 {
-    Console.WriteLine($"{p.Name} ReliablityScore:{p.ReliablityScore}");
+    Console.WriteLine($"{p.Name} " + $"ReliabilityScore: " + $"{p.ReliabilityScore}");
 }
-  Console.WriteLine($"\n");
 
-var medLookup = medicines.ToDictionary(m => m.Id);
-var pharmacyLookup = pharmacies.ToDictionary(p => p.Id); 
+Console.WriteLine("\n");
 
-var pharmacyService = new InventoryService();
+var medLookup =  medicines1.ToDictionary(m => m.Id);
+
+
+var pharmacyLookup = pharmacies1.ToDictionary(p => p.Id);
+
+
+var pharmacyRegistrationService = new InventoryService( new FreshnessEvaluator());
+
 
 var registered = new List<InventoryRecord>();
+
 
 sw.Restart();
 
 foreach (var inv in inventories)
 {
+    var medicine1 =  medLookup[inv.MedicineId];
 
-        var medicine1 = medLookup[inv.MedicineId];
-        var pharmacy = pharmacyLookup[inv.PharmacyId];         
-        var record = pharmacyService.MedicineRegister(medicine1, pharmacy, inv);
-        pharmacy.RegisteredMedicineCount++;                   
-        registered.Add(record);
-        Console.WriteLine($"Registered: {medicine.GenericName} at {pharmacy.Name} — {inv.Price:C}");
+    var pharmacy = pharmacyLookup[inv.PharmacyId];
+
+    var record = pharmacyRegistrationService.RegisterMedicine(
+            medicine1,pharmacy,  inv,currentInventoryCount:
+            pharmacy.RegisteredMedicineCount,
+            maximumInventoryCapacity:100);
+    pharmacy.RegisteredMedicineCount++;
+
+    registered.Add(record);
+
+    Console.WriteLine($"Registered: " + $"{medicine1.GenericName} " +
+        $"at {pharmacy.Name} " + $"— {inv.Price:C}");
 }
 
-Console.WriteLine("\nRegistration counts by pharmacy:");
+Console.WriteLine(
+    "\nRegistration counts by pharmacy:");
+
 foreach (var p in pharmacies)
 {
-    Console.WriteLine($"  {p.Name}: {p.RegisteredMedicineCount}");
+    Console.WriteLine( $"  {p.Name}: " + $"{p.RegisteredMedicineCount}");
 }
- sw.Stop();
 
+sw.Stop();
+
+Console.WriteLine($"\nRegistration completed in " + $"{sw.ElapsedMilliseconds}ms");
+
+
+
+Console.WriteLine("\nSeed data");
+
+Console.WriteLine($"Medicines seeded       : {medicines.Count}");
+
+Console.WriteLine($"Pharmacies seeded      : {pharmacies.Count}");
+
+Console.WriteLine($"Inventory records      : {inventories1.Count}");
+
+Console.WriteLine($"Async medicines loaded : {medicines1.Length}");
+
+Console.WriteLine($"Async pharmacies loaded: {pharmacies1.Length}");
+
+Console.WriteLine($"Async inventory loaded : {inventories.Length}");
+
+Console.WriteLine($"Registered records     : {registered.Count}");
+
+
+
+var searchService =
+    new MedicineSearchService(
+        new FreshnessEvaluator());
+
+var searchResults =
+    await searchService.SearchAsync(searchTerm: "Paracetamol", 
+        userLatitude: 8.9850,
+        userLongitude: 38.7600,
+        medicines: medicines,
+        pharmacies: pharmacies,
+        inventories: inventories1);
+
+
+Console.WriteLine("\nMedicine Search Results");
+
+
+foreach (var result in searchResults)
+{
+    Console.WriteLine(
+        $"\n{result.MedicineName} | " +
+        $"\n{result.PharmacyName} | " +
+        $"\n{result.Price:F2} ETB | " +
+        $"\n{result.Status} | " +
+        $"\n{result.Freshness} | " +
+        $"\nReliability: {result.ReliabilityScore} | " +
+        $"\nDistance: {result.DistanceKm:F2} km ");
+}
+
+
+
+var searchLog = new SearchLog(
+    UserId: null,
+    MedicineSearched: "Paracetamol",
+    UserLatitude: 8.9850,
+    UserLongitude: 38.7600,
+    ResultCount: searchResults.Count,
+    SearchedAt: DateTime.UtcNow);
+
+Console.WriteLine($"Medicine searched: {searchLog.MedicineSearched}");
+
+Console.WriteLine($"Result count:{searchLog.ResultCount}");
+
+Console.WriteLine($"Searched at:{searchLog.SearchedAt:O}");

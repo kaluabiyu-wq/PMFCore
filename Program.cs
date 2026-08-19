@@ -3,9 +3,6 @@ using PmafsCore;
 
 
 
-// ============================================================
-// PHARMACY RELIABILITY RANKING
-// ============================================================
 
 void PrintReliabilityScore(
     IEnumerable<IRank> ranks)
@@ -79,9 +76,6 @@ var pharmacyService =
     };
 
 
-// ============================================================
-// SINGLE INVENTORY
-// ============================================================
 
 var inventoryService =
     new Inventory
@@ -96,9 +90,6 @@ var inventoryService =
     };
 
 
-// ============================================================
-// REGISTER MEDICINE
-// ============================================================
 
 var register =
     registrationService.RegisterMedicine(
@@ -113,9 +104,6 @@ Console.WriteLine(
     $"in {register.PharmacyId}");
 
 
-// ============================================================
-// GUARD TEST
-// ============================================================
 
 try
 {
@@ -186,10 +174,6 @@ List<Medicine> medicines =
     }
 ];
 
-
-// ============================================================
-// SEED DATA - LOCATIONS
-// ============================================================
 
 var bole =
     new Location
@@ -266,7 +250,7 @@ List<Pharmacy> pharmacies =
         PhoneNumber = "+251911223344",
         Location = bole,
         ReliabilityScore = 78m,
-        FreshnessThresholdHours = 6,
+        FreshnessThresholdHours = 4,
         IsVerified = true,
         IsActive = true,
         RegisteredAt = DateTime.UtcNow.AddDays(-100)
@@ -280,7 +264,7 @@ List<Pharmacy> pharmacies =
         PhoneNumber = "+251922334455",
         Location = kirkos,
         ReliabilityScore = 92m,
-        FreshnessThresholdHours = 6,
+        FreshnessThresholdHours = 5,
         IsVerified = true,
         IsActive = true,
         RegisteredAt = DateTime.UtcNow.AddDays(-120)
@@ -322,7 +306,7 @@ List<Pharmacy> pharmacies =
         PhoneNumber = "+251955667788",
         Location = lideta,
         ReliabilityScore = 70m,
-        FreshnessThresholdHours = 6,
+        FreshnessThresholdHours = 4,
         IsVerified = true,
         IsActive = true,
         RegisteredAt = DateTime.UtcNow.AddDays(-60)
@@ -337,7 +321,7 @@ List<Pharmacy> pharmacies =
         PhoneNumber = "+251966778899",
         Location = bole,
         ReliabilityScore = 95m,
-        FreshnessThresholdHours = 6,
+        FreshnessThresholdHours = 5,
         IsVerified = false,
         IsActive = true,
         RegisteredAt = DateTime.UtcNow.AddDays(-20)
@@ -354,6 +338,7 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
         Price = 45.00m,
         Status = InventoryStatus.Available,
+        FreshnessStatus = DataFreshnessStatus.Fresh,
         QuantityEstimate = 50
     },
 
@@ -365,6 +350,7 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 52.50m,
         Status = InventoryStatus.Available,
+        FreshnessStatus = DataFreshnessStatus.Fresh,
         QuantityEstimate = 40
     },
 
@@ -376,6 +362,7 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
         Price = 48.84m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Expired,
         QuantityEstimate = 30
     },
 
@@ -387,6 +374,7 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 54.47m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
         QuantityEstimate = 60
     },
 
@@ -398,6 +386,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-4),
         Price = 50.66m,
         Status = InventoryStatus.LimitedStock,
+        FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 8
     },
 
@@ -409,6 +399,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 120.00m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Stale,
+   
         QuantityEstimate = 20
     },
 
@@ -420,6 +412,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
         Price = 119.72m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Stale,
+   
         QuantityEstimate = 25
     },
 
@@ -431,6 +425,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
         Price = 103.25m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 15
     },
 
@@ -442,6 +438,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 111.18m,
         Status = InventoryStatus.LimitedStock,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 6
     },
 
@@ -453,6 +451,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-5),
         Price = 123.22m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 12
     },
 
@@ -465,6 +465,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 47.53m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 30
     },
 
@@ -474,6 +476,8 @@ List<Inventory> inventories1 =
         MedicineId = "M-003",
         PharmacyId = "P-025",
         LastUpdatedAt = DateTime.UtcNow.AddHours(-1),
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         Price = 51.00m,
         Status = InventoryStatus.Available,
         QuantityEstimate = 25
@@ -487,6 +491,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-3),
         Price = 38.35m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 35
     },
 
@@ -498,6 +504,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 50.94m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Fresh,
+   
         QuantityEstimate = 20
     },
 
@@ -520,6 +528,8 @@ List<Inventory> inventories1 =
         LastUpdatedAt = DateTime.UtcNow.AddHours(-2),
         Price = 75.00m,
         Status = InventoryStatus.Available,
+         FreshnessStatus = DataFreshnessStatus.Stale,
+   
         QuantityEstimate = 20
     },
 
@@ -872,8 +882,7 @@ Console.WriteLine($"Registered records     : {registered.Count}");
 
 
 var searchService =
-    new MedicineSearchService(
-        new FreshnessEvaluator());
+    new MedicineSearchService( new FreshnessEvaluator());
 
 var searchResults =
     await searchService.SearchAsync(searchTerm: "Paracetamol", 
